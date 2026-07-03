@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>高擬真教案評分系統</title>
+<style>
+/* ============ 基礎 ============ */
+:root{
+  --primary:#0E6B66;        /* 深青綠：主色 */
+  --primary-soft:#E3F0EF;
+  --ink:#243230;            /* 主要文字 */
+  --ink-2:#6B7A78;          /* 次要文字 */
+  --bg:#F4F6F5;
+  --card:#FFFFFF;
+  --line:#DFE6E4;
+  --good:#2E7D5B;           /* 2分／優異 */
+  --good-soft:#E4F2EB;
+  --bad:#B4544C;            /* 0分／需加強 */
+  --bad-soft:#F7E9E7;
+  --warn:#B07A2A;
+  --warn-soft:#F6EEDD;
+  --radius:12px;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{
+  font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  background:var(--bg);color:var(--ink);font-size:16px;line-height:1.55;
+  padding-bottom:90px;
+}
+.container{max-width:760px;margin:0 auto;padding:16px}
+h1{font-size:1.25rem;font-weight:700}
+h2{font-size:1.05rem;font-weight:700}
+button{font-family:inherit;cursor:pointer;border:none;background:none;font-size:1rem}
+input,select,textarea{
+  font-family:inherit;font-size:1rem;width:100%;
+  padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);
+}
+input:focus,textarea:focus{outline:2px solid var(--primary);outline-offset:1px;border-color:var(--primary)}
+.hidden{display:none!important}
+
+/* ============ 頂欄 ============ */
+.topbar{
+  background:var(--primary);color:#fff;padding:14px 16px;
+  display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:20;
+}
+.topbar .back{color:#fff;font-size:1.3rem;padding:2px 8px;border-radius:8px}
+.topbar .back:active{background:rgba(255,255,255,.2)}
+.topbar h1{flex:1;font-size:1.1rem}
+.topbar .sub{font-size:.8rem;opacity:.85}
+
+/* ============ 卡片與清單 ============ */
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-bottom:12px}
+.field{margin-bottom:14px}
+.field label{display:block;font-size:.88rem;font-weight:700;color:var(--ink-2);margin-bottom:5px}
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  padding:12px 20px;border-radius:10px;font-weight:700;min-height:48px;
+}
+.btn-primary{background:var(--primary);color:#fff;width:100%}
+.btn-primary:active{opacity:.85}
+.btn-outline{border:1.5px solid var(--primary);color:var(--primary);width:100%;background:#fff}
+.btn-ghost{color:var(--ink-2);font-size:.9rem;padding:8px 12px}
+.btn[disabled]{opacity:.45;pointer-events:none}
+
+.menu-btn{
+  width:100%;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+  padding:18px;text-align:left;margin-bottom:12px;display:flex;align-items:center;gap:14px;
+}
+.menu-btn:active{background:var(--primary-soft)}
+.menu-btn .icon{font-size:1.6rem}
+.menu-btn .t{font-weight:700;font-size:1.05rem}
+.menu-btn .d{font-size:.85rem;color:var(--ink-2)}
+
+.banner{
+  background:var(--warn-soft);border:1px solid #E5D3AE;border-radius:10px;
+  padding:12px 14px;font-size:.9rem;margin-bottom:14px;color:#6B4E14;
+}
+.banner .btn-mini{background:var(--warn);color:#fff;border-radius:8px;padding:6px 14px;font-size:.85rem;margin-top:8px}
+
+/* ============ 教案選擇 ============ */
+.scenario-item{
+  border:1.5px solid var(--line);border-radius:10px;padding:14px;margin-bottom:10px;background:#fff;width:100%;text-align:left;
+}
+.scenario-item.selected{border-color:var(--primary);background:var(--primary-soft)}
+.scenario-item .n{font-weight:700}
+.scenario-item .d{font-size:.83rem;color:var(--ink-2);margin-top:2px}
+
+/* ============ 學員 chips ============ */
+.chip-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.chip{
+  display:inline-flex;align-items:center;gap:6px;background:var(--primary-soft);
+  color:var(--primary);border-radius:99px;padding:6px 12px;font-size:.9rem;font-weight:700;
+}
+.chip .x{font-weight:400;opacity:.7}
+.student-add{display:flex;gap:8px}
+.student-add input{flex:1}
+.student-add button{background:var(--primary);color:#fff;border-radius:8px;padding:0 18px;font-weight:700}
+
+/* ============ 評分分頁 ============ */
+.tabs{display:flex;background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:52px;z-index:15}
+.tab{
+  flex:1;padding:12px 4px;text-align:center;font-weight:700;color:var(--ink-2);
+  border-bottom:3px solid transparent;font-size:.95rem;
+}
+.tab.active{color:var(--primary);border-bottom-color:var(--primary)}
+.tab .prog{display:block;font-size:.75rem;font-weight:400}
+
+.cat-header{
+  font-size:.9rem;font-weight:700;color:var(--primary);
+  margin:18px 4px 8px;display:flex;align-items:center;gap:8px;
+}
+.cat-header::after{content:"";flex:1;height:1px;background:var(--line)}
+
+/* ============ 題目卡 ============ */
+.q-card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px;margin-bottom:10px}
+.q-card.answered{border-left:4px solid var(--primary)}
+.q-title{display:flex;gap:8px}
+.q-no{
+  flex:none;width:26px;height:26px;border-radius:8px;background:var(--primary-soft);color:var(--primary);
+  font-size:.85rem;font-weight:700;display:flex;align-items:center;justify-content:center;
+}
+.q-text{font-weight:600;flex:1}
+.q-note{font-size:.82rem;color:var(--warn);background:var(--warn-soft);border-radius:6px;padding:4px 10px;margin:8px 0 0 34px;display:inline-block}
+.score-btns{display:flex;gap:10px;margin:12px 0 0 34px}
+.score-btn{
+  flex:1;min-height:50px;border:1.5px solid var(--line);border-radius:10px;background:#fff;
+  font-weight:700;color:var(--ink-2);font-size:.95rem;
+}
+.score-btn.sel-0{background:var(--bad-soft);border-color:var(--bad);color:var(--bad)}
+.score-btn.sel-2{background:var(--good-soft);border-color:var(--good);color:var(--good)}
+.q-extra{margin:10px 0 0 34px}
+.flag-label{font-size:.78rem;color:var(--ink-2);margin-bottom:4px}
+.flag-chips{display:flex;flex-wrap:wrap;gap:6px}
+.flag-chip{
+  border:1px solid var(--line);border-radius:99px;padding:5px 12px;font-size:.85rem;background:#fff;color:var(--ink-2);
+}
+.flag-chip.good{background:var(--good-soft);border-color:var(--good);color:var(--good);font-weight:700}
+.flag-chip.weak{background:var(--bad-soft);border-color:var(--bad);color:var(--bad);font-weight:700}
+.q-note-input{margin-top:8px}
+.q-note-input input{font-size:.9rem;padding:8px 10px}
+
+/* ============ 固定評分項 ============ */
+.fixed-section{margin-top:20px}
+.fixed-title{
+  font-size:.85rem;font-weight:700;color:#fff;background:var(--ink-2);
+  border-radius:6px;padding:3px 10px;display:inline-block;margin-bottom:8px;
+}
+.seg-row{display:flex;gap:6px;margin:10px 0 0}
+.seg{
+  flex:1;min-height:46px;border:1.5px solid var(--line);border-radius:10px;background:#fff;
+  font-weight:700;color:var(--ink-2);font-size:1rem;
+}
+.seg.sel{background:var(--primary);border-color:var(--primary);color:#fff}
+.overall-desc{
+  margin-top:10px;font-size:.85rem;color:var(--ink-2);background:var(--bg);
+  border-radius:8px;padding:10px 12px;min-height:44px;
+}
+
+/* ============ 底部總分列 ============ */
+.scorebar{
+  position:fixed;left:0;right:0;bottom:0;z-index:30;
+  background:#fff;border-top:1px solid var(--line);
+  padding:10px 16px calc(10px + env(safe-area-inset-bottom));
+  display:flex;align-items:center;gap:12px;max-width:760px;margin:0 auto;
+}
+.scorebar .nums{flex:1;font-size:.85rem;color:var(--ink-2);line-height:1.4}
+.scorebar .nums b{color:var(--primary);font-size:1.05rem}
+.scorebar .submit{background:var(--primary);color:#fff;border-radius:10px;padding:12px 22px;font-weight:700;min-height:48px}
+
+/* ============ 紀錄列表 ============ */
+.rec-card{width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px;margin-bottom:10px}
+.rec-card:active{background:var(--primary-soft)}
+.rec-head{display:flex;justify-content:space-between;font-weight:700}
+.rec-sub{font-size:.85rem;color:var(--ink-2);margin-top:3px}
+.rec-scores{display:flex;gap:14px;margin-top:8px;font-size:.88rem}
+.rec-scores b{color:var(--primary)}
+
+/* ============ 明細表 ============ */
+.detail-table{width:100%;border-collapse:collapse;font-size:.88rem;margin-top:8px}
+.detail-table th,.detail-table td{border:1px solid var(--line);padding:8px;text-align:left;vertical-align:top}
+.detail-table th{background:var(--primary-soft);color:var(--primary);font-size:.82rem}
+.detail-table .sc{text-align:center;font-weight:700;white-space:nowrap}
+.detail-table .sc.s0{color:var(--bad)}
+.detail-table .sc.s2{color:var(--good)}
+.tag-good{color:var(--good);font-weight:700;font-size:.82rem}
+.tag-weak{color:var(--bad);font-weight:700;font-size:.82rem}
+
+.loading{text-align:center;color:var(--ink-2);padding:40px 0}
+.summary-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+.summary-box{background:var(--primary-soft);border-radius:10px;padding:12px;text-align:center}
+.summary-box .v{font-size:1.4rem;font-weight:700;color:var(--primary)}
+.summary-box .l{font-size:.8rem;color:var(--ink-2)}
+</style>
+</head>
+<body>
+
+<!-- ╔════════════════════════════════════════════════════╗
+     ║  系統設定：請將 GAS 部署後的 /exec 網址貼在下方        ║
+     ║  留空時為「示範模式」：可操作介面但不會儲存資料         ║
+     ╚════════════════════════════════════════════════════╝ -->
+<script>
+const GAS_URL = "";   // ← 例如 "https://script.google.com/macros/s/AKfycb.../exec"
+</script>
+
+<div class="topbar">
+  <button class="back hidden" id="btnBack" onclick="goBack()">‹</button>
+  <div style="flex:1">
+    <h1 id="topTitle">高擬真教案評分系統</h1>
+    <div class="sub" id="topSub">嘉義基督教醫院 急診部 模擬教育</div>
+  </div>
+</div>
+
+<!-- ============ 首頁 ============ -->
+<div class="container" id="viewHome">
+  <div class="banner hidden" id="demoBanner">
+    ⚠️ 目前為<b>示範模式</b>（尚未設定 GAS 網址），評分結果不會儲存。
+  </div>
+  <div class="banner hidden" id="draftBanner">
+    📝 偵測到一份<b>未完成的評分</b>（<span id="draftInfo"></span>）
+    <br><button class="btn-mini" onclick="restoreDraft()">繼續評分</button>
+    <button class="btn-ghost" onclick="discardDraft()">捨棄草稿</button>
+  </div>
+  <button class="menu-btn" onclick="startNew()">
+    <span class="icon">📋</span>
+    <span><span class="t">開始評分</span><br><span class="d">選擇教案，建立新的評分場次</span></span>
+  </button>
+  <button class="menu-btn" onclick="openRecords()">
+    <span class="icon">📊</span>
+    <span><span class="t">評分紀錄</span><br><span class="d">查看歷次場次成績與明細</span></span>
+  </button>
+</div>
+
+<!-- ============ 場次設定 ============ -->
+<div class="container hidden" id="viewSetup">
+  <div class="card">
+    <h2 style="margin-bottom:10px">選擇教案</h2>
+    <div id="scenarioList"><div class="loading">載入教案中…</div></div>
+  </div>
+  <div class="card">
+    <h2 style="margin-bottom:10px">場次資訊</h2>
+    <div class="field"><label>日期</label><input type="date" id="inDate"></div>
+    <div class="field"><label>組別名稱</label><input type="text" id="inTeam" placeholder="例：A組、第3梯次第2組"></div>
+    <div class="field">
+      <label>學員名單（評分時可標記個別表現）</label>
+      <div class="student-add">
+        <input type="text" id="inStudent" placeholder="輸入姓名後按新增" onkeydown="if(event.key==='Enter'){addStudent();event.preventDefault()}">
+        <button onclick="addStudent()">新增</button>
+      </div>
+      <div class="chip-row" id="studentChips"></div>
+    </div>
+    <div class="field"><label>評分者</label><input type="text" id="inRater" placeholder="教師姓名"></div>
+  </div>
+  <button class="btn btn-primary" onclick="beginScoring()">開始評分 →</button>
+</div>
+
+<!-- ============ 評分頁 ============ -->
+<div id="viewScore" class="hidden">
+  <div class="tabs">
+    <button class="tab active" id="tabMedical" onclick="switchTab('medical')">醫療處置<span class="prog" id="progMedical"></span></button>
+    <button class="tab" id="tabTeamwork" onclick="switchTab('teamwork')">團隊合作<span class="prog" id="progTeamwork"></span></button>
+  </div>
+  <div class="container">
+    <div id="paneMedical"></div>
+    <div id="paneTeamwork" class="hidden"></div>
+  </div>
+  <div class="scorebar" id="scorebar">
+    <div class="nums" id="barNums"></div>
+    <button class="submit" onclick="submitSession()">送出評分</button>
+  </div>
+</div>
+
+<!-- ============ 紀錄列表 ============ -->
+<div class="container hidden" id="viewRecords">
+  <div id="recordList"><div class="loading">載入紀錄中…</div></div>
+</div>
+
+<!-- ============ 場次明細 ============ -->
+<div class="container hidden" id="viewDetail">
+  <div id="detailContent"><div class="loading">載入明細中…</div></div>
+</div>
+
+<script>
+/* ============================================================
+   固定評分項目（範本規定不可變更）：兩張評分表各自都有
+   ============================================================ */
+const OVERALL_DESC = {
+  5:"非常優秀，專業能力卓越，應變靈活，決策、溝通與團隊合作皆表現出色，令人印象深刻。",
+  4:"優異，專業能力強，應對情境穩健自信，團隊合作良好，僅有細節可提升。",
+  3:"良好，具備必要技能，能完成任務，團隊合作穩定，符合預期但仍可優化。",
+  2:"符合基本要求，能完成大部分任務，具備一定專業能力，但應變與細節掌握仍有進步空間。",
+  1:"尚可接受，具備基本能力，能執行必要操作，但較複雜的情境仍需更多經驗與練習。",
+  0:"尚可，能進行基本操作與溝通，但整體表現仍有較大發揮空間。"
+};
+
+/* 示範模式內建教案（與 GAS setup() 種子資料一致） */
+const DEMO_SCENARIOS = [{scenario_id:"SC001",name:"CVC置放併發張力性氣胸",description:"高擬真模擬教案：CVC 置放過程病人惡化，張力性氣胸辨識與處置",status:"active"}];
+const DEMO_QUESTIONS = [
+ ["Q001","medical","",1,"執行病人身分核對（姓名、病歷號、手環）",""],
+ ["Q002","medical","",2,"跟病人家屬確認病史及解釋CVC必要性","徵求同意"],
+ ["Q003","medical","",3,"發現血壓下降至70/40mmHg以下",""],
+ ["Q004","medical","",4,"在無脈搏時啟動CPR",""],
+ ["Q005","medical","",5,"CPR按壓胸骨下1/3位置",""],
+ ["Q006","medical","",6,"CPR按壓深度5-6公分",""],
+ ["Q007","medical","",7,"CPR按壓頻率100-120次/分鐘","執行必要措施可視情況調整"],
+ ["Q008","medical","",8,"人工呼吸30:2比例正確","如果ON上ENDO後就各做各的"],
+ ["Q009","medical","",9,"CPR中斷時間少於10秒",""],
+ ["Q010","medical","",10,"主動檢查X光片拍攝時間",""],
+ ["Q011","medical","",11,"要求調閱當日X光片",""],
+ ["Q012","medical","",12,"在第2肋間鎖骨中線或4-5肋間腋前線執行針刺減壓",""],
+ ["Q101","teamwork","領導能力",1,"指派明確角色（誰負責器材、誰協助等）",""],
+ ["Q102","teamwork","領導能力",2,"向團隊說明「現在要執行CVC置管」",""],
+ ["Q103","teamwork","有效溝通",3,"大聲通報「血壓70/40，病人惡化」",""],
+ ["Q104","teamwork","有效溝通",4,"大聲通報「無脈搏，開始CPR」",""],
+ ["Q105","teamwork","有效溝通",5,"重複確認指令「收到，開始CPR」",""],
+ ["Q106","teamwork","狀況監控",6,"（請填入題目－可自行刪減）",""],
+ ["Q107","teamwork","狀況監控",7,"（請填入題目－可自行刪減）",""],
+ ["Q108","teamwork","狀況監控",8,"（請填入題目－可自行刪減）",""],
+ ["Q109","teamwork","互助支持",9,"發現問題時主動提醒「X光時間不對」",""],
+ ["Q110","teamwork","互助支持",10,"（請填入題目－可自行刪減）",""]
+].map(r=>({question_id:r[0],scenario_id:"SC001",form:r[1],category:r[2],sort:r[3],title:r[4],note:r[5],score_type:"binary02"}));
+
+const DEMO = !GAS_URL;
+const DRAFT_KEY = "simscore_draft_v1";
+
+/* ============================================================
+   API：payload 短用 GET、長用 POST（沿用既有系統模式）
+   ============================================================ */
+async function api(action, data){
+  const payload = JSON.stringify(data||{});
+  const getUrl = GAS_URL + "?action=" + action + "&data=" + encodeURIComponent(payload);
+  let res;
+  if(getUrl.length < 1500){
+    res = await fetch(getUrl);
+  }else{
+    res = await fetch(GAS_URL, {method:"POST", headers:{"Content-Type":"text/plain"}, body:JSON.stringify({action, data})});
+  }
+  const j = await res.json();
+  if(!j.ok) throw new Error(j.error||"未知錯誤");
+  return j.data;
+}
+
+/* ============================================================
+   全域狀態
+   ============================================================ */
+let state = {
+  scenario:null, questions:[],
+  session:{date:"",team_name:"",students:[],rater:""},
+  answers:{},                                     // {qid:{score,flags:{name:'good'|'weak'},note}}
+  fixed:{medical:{debrief:null,overall:null},teamwork:{debrief:null,overall:null}}
+};
+let scenarios = [];
+let selectedScenarioId = null;
+let setupStudents = [];
+let viewStack = [];
+
+/* ============================================================
+   畫面切換
+   ============================================================ */
+const VIEWS = ["viewHome","viewSetup","viewScore","viewRecords","viewDetail"];
+function showView(id, push=true){
+  if(push && !document.getElementById(id).classList.contains("hidden")===false){
+    const cur = VIEWS.find(v=>!document.getElementById(v).classList.contains("hidden"));
+    if(cur && cur!==id) viewStack.push(cur);
+  }
+  VIEWS.forEach(v=>document.getElementById(v).classList.toggle("hidden", v!==id));
+  document.getElementById("btnBack").classList.toggle("hidden", id==="viewHome");
+  const titles = {viewHome:"高擬真教案評分系統",viewSetup:"建立評分場次",viewScore:"評分中",viewRecords:"評分紀錄",viewDetail:"場次明細"};
+  document.getElementById("topTitle").textContent = titles[id];
+  document.getElementById("topSub").textContent =
+    id==="viewScore" ? `${state.scenario?state.scenario.name:""}｜${state.session.team_name}` : "嘉義基督教醫院 急診部 模擬教育";
+  window.scrollTo(0,0);
+}
+function goBack(){
+  const prev = viewStack.pop() || "viewHome";
+  if(!document.getElementById("viewScore").classList.contains("hidden")){
+    if(!confirm("評分尚未送出（已自動存為草稿），確定要離開嗎？")) { viewStack.push(prev); return; }
+  }
+  showView(prev, false);
+  if(prev==="viewHome") initHome();
+}
+
+/* ============================================================
+   首頁
+   ============================================================ */
+function initHome(){
+  document.getElementById("demoBanner").classList.toggle("hidden", !DEMO);
+  const draft = loadDraft();
+  const b = document.getElementById("draftBanner");
+  if(draft){
+    b.classList.remove("hidden");
+    document.getElementById("draftInfo").textContent =
+      `${draft.scenario.name}｜${draft.session.team_name||"未命名組別"}｜${draft.savedAt}`;
+  }else b.classList.add("hidden");
+}
+
+/* ============================================================
+   建立場次
+   ============================================================ */
+async function startNew(){
+  showView("viewSetup");
+  document.getElementById("inDate").value = new Date().toISOString().slice(0,10);
+  setupStudents = []; renderStudentChips(); selectedScenarioId = null;
+  const box = document.getElementById("scenarioList");
+  box.innerHTML = '<div class="loading">載入教案中…</div>';
+  try{
+    scenarios = DEMO ? DEMO_SCENARIOS : await api("listScenarios");
+    if(!scenarios.length){ box.innerHTML = '<div class="loading">目前沒有啟用中的教案</div>'; return; }
+    box.innerHTML = scenarios.map(s=>
+      `<button class="scenario-item" id="sc_${s.scenario_id}" onclick="pickScenario('${s.scenario_id}')">
+         <div class="n">${esc(s.name)}</div><div class="d">${esc(s.description||"")}</div>
+       </button>`).join("");
+    if(scenarios.length===1) pickScenario(scenarios[0].scenario_id);
+  }catch(e){ box.innerHTML = `<div class="loading">載入失敗：${esc(e.message)}</div>`; }
+}
+function pickScenario(id){
+  selectedScenarioId = id;
+  document.querySelectorAll(".scenario-item").forEach(el=>el.classList.remove("selected"));
+  document.getElementById("sc_"+id).classList.add("selected");
+}
+function addStudent(){
+  const el = document.getElementById("inStudent");
+  const name = el.value.trim();
+  if(!name) return;
+  if(setupStudents.includes(name)){ alert("名單中已有相同姓名"); return; }
+  setupStudents.push(name); el.value=""; renderStudentChips();
+}
+function removeStudent(i){ setupStudents.splice(i,1); renderStudentChips(); }
+function renderStudentChips(){
+  document.getElementById("studentChips").innerHTML =
+    setupStudents.map((n,i)=>`<span class="chip">${esc(n)}<button class="x" onclick="removeStudent(${i})">✕</button></span>`).join("");
+}
+
+async function beginScoring(){
+  if(!selectedScenarioId){ alert("請先選擇教案"); return; }
+  const team = document.getElementById("inTeam").value.trim();
+  const rater = document.getElementById("inRater").value.trim();
+  if(!team){ alert("請填寫組別名稱"); return; }
+  if(!rater){ alert("請填寫評分者"); return; }
+  let scenario, questions;
+  try{
+    if(DEMO){
+      scenario = DEMO_SCENARIOS[0]; questions = DEMO_QUESTIONS;
+    }else{
+      const r = await api("getScenario",{scenario_id:selectedScenarioId});
+      scenario = r.scenario; questions = r.questions;
+    }
+  }catch(e){ alert("載入題目失敗："+e.message); return; }
+
+  state = {
+    scenario, questions,
+    session:{date:document.getElementById("inDate").value, team_name:team, students:[...setupStudents], rater},
+    answers:{}, fixed:{medical:{debrief:null,overall:null},teamwork:{debrief:null,overall:null}}
+  };
+  questions.forEach(q=>{ state.answers[q.question_id] = {score:null,flags:{},note:""}; });
+  renderScoring();
+  showView("viewScore");
+  saveDraft();
+}
+
+/* ============================================================
+   評分畫面
+   ============================================================ */
+function renderScoring(){
+  renderPane("medical");
+  renderPane("teamwork");
+  updateBar();
+}
+function questionsOf(form){ return state.questions.filter(q=>q.form===form); }
+
+function renderPane(form){
+  const pane = document.getElementById(form==="medical"?"paneMedical":"paneTeamwork");
+  const qs = questionsOf(form);
+  let html = "", lastCat = null, no = 0;
+  qs.forEach(q=>{
+    if(form==="teamwork" && q.category!==lastCat){
+      html += `<div class="cat-header">${esc(q.category)}</div>`;
+      lastCat = q.category;
+    }
+    no++;
+    html += qCardHtml(q, no);
+  });
+  html += fixedHtml(form);
+  pane.innerHTML = html;
+}
+
+function qCardHtml(q, no){
+  const a = state.answers[q.question_id];
+  const chips = state.session.students.map(n=>{
+    const f = a.flags[n]||"";
+    const icon = f==="good"?"👍 ":f==="weak"?"⚠️ ":"";
+    return `<button class="flag-chip ${f}" onclick="cycleFlag('${q.question_id}','${esc(n)}')">${icon}${esc(n)}</button>`;
+  }).join("");
+  return `
+  <div class="q-card ${a.score!==null?"answered":""}" id="qc_${q.question_id}">
+    <div class="q-title"><span class="q-no">${no}</span><span class="q-text">${esc(q.title)}</span></div>
+    ${q.note?`<div class="q-note">💡 ${esc(q.note)}</div>`:""}
+    <div class="score-btns">
+      <button class="score-btn ${a.score===0?"sel-0":""}" onclick="setScore('${q.question_id}',0)">0 分・沒有做到</button>
+      <button class="score-btn ${a.score===2?"sel-2":""}" onclick="setScore('${q.question_id}',2)">2 分・完全做到</button>
+    </div>
+    ${state.session.students.length?`
+    <div class="q-extra">
+      <div class="flag-label">學員標記（點擊切換：無 → 👍優異 → ⚠️需加強）</div>
+      <div class="flag-chips">${chips}</div>
+    </div>`:""}
+    <div class="q-extra q-note-input">
+      <input type="text" placeholder="單題備註（選填）" value="${esc(a.note)}"
+             onchange="setNote('${q.question_id}',this.value)">
+    </div>
+  </div>`;
+}
+
+function fixedHtml(form){
+  const f = state.fixed[form];
+  const segs = (key)=>[0,1,2,3,4,5].map(v=>
+    `<button class="seg ${f[key]===v?"sel":""}" onclick="setFixed('${form}','${key}',${v})">${v}</button>`).join("");
+  return `
+  <div class="fixed-section">
+    <span class="fixed-title">固定評分項目（範本規定，不可變更）</span>
+    <div class="q-card">
+      <div class="q-text">Debriefing 評分（0～5 分）</div>
+      <div class="seg-row">${segs("debrief")}</div>
+    </div>
+    <div class="q-card">
+      <div class="q-text">整體表現（0～5 分）</div>
+      <div class="seg-row">${segs("overall")}</div>
+      <div class="overall-desc" id="od_${form}">${f.overall!==null?esc(OVERALL_DESC[f.overall]):"請點選分數，此處會顯示對應等級說明。"}</div>
+    </div>
+  </div>`;
+}
+
+function setScore(qid, v){
+  state.answers[qid].score = v;
+  refreshQCard(qid); updateBar(); saveDraft();
+}
+function cycleFlag(qid, name){
+  const flags = state.answers[qid].flags;
+  const cur = flags[name]||"";
+  const next = cur===""?"good":cur==="good"?"weak":"";
+  if(next) flags[name]=next; else delete flags[name];
+  refreshQCard(qid); saveDraft();
+}
+function setNote(qid, v){ state.answers[qid].note = v; saveDraft(); }
+function setFixed(form, key, v){
+  state.fixed[form][key] = v;
+  const q = state.questions.find(x=>x.form===form); // 重繪該分頁的固定區
+  renderPane(form);
+  updateBar(); saveDraft();
+}
+function refreshQCard(qid){
+  const q = state.questions.find(x=>x.question_id===qid);
+  const form = q.form;
+  const qs = questionsOf(form);
+  const no = qs.indexOf(q)+1;
+  const old = document.getElementById("qc_"+qid);
+  const tmp = document.createElement("div");
+  tmp.innerHTML = qCardHtml(q, no);
+  old.replaceWith(tmp.firstElementChild);
+}
+
+function checklistScore(form){
+  const qs = questionsOf(form);
+  let sum=0, answered=0;
+  qs.forEach(q=>{ const s=state.answers[q.question_id].score; if(s!==null){sum+=s;answered++;} });
+  return {sum, max:qs.length*2, answered, total:qs.length};
+}
+function updateBar(){
+  const m = checklistScore("medical"), t = checklistScore("teamwork");
+  document.getElementById("progMedical").textContent = `${m.answered}/${m.total} 題`;
+  document.getElementById("progTeamwork").textContent = `${t.answered}/${t.total} 題`;
+  document.getElementById("barNums").innerHTML =
+    `醫療處置 <b>${m.sum}</b>/${m.max}　團隊合作 <b>${t.sum}</b>/${t.max}`;
+}
+function switchTab(form){
+  document.getElementById("tabMedical").classList.toggle("active", form==="medical");
+  document.getElementById("tabTeamwork").classList.toggle("active", form==="teamwork");
+  document.getElementById("paneMedical").classList.toggle("hidden", form!=="medical");
+  document.getElementById("paneTeamwork").classList.toggle("hidden", form!=="teamwork");
+  window.scrollTo(0,0);
+}
+
+/* ============================================================
+   送出
+   ============================================================ */
+async function submitSession(){
+  const missing = [];
+  ["medical","teamwork"].forEach(form=>{
+    const label = form==="medical"?"醫療處置":"團隊合作";
+    questionsOf(form).forEach((q,i)=>{
+      if(state.answers[q.question_id].score===null) missing.push(`${label} 第${i+1}題`);
+    });
+    if(state.fixed[form].debrief===null) missing.push(`${label}：Debriefing 評分`);
+    if(state.fixed[form].overall===null) missing.push(`${label}：整體表現`);
+  });
+  if(missing.length){
+    alert("尚有 "+missing.length+" 項未評分：\n\n"+missing.slice(0,10).join("\n")+(missing.length>10?"\n…":""));
+    return;
+  }
+  const m = checklistScore("medical"), t = checklistScore("teamwork");
+  const fx = state.fixed;
+  const summary =
+    `教案：${state.scenario.name}\n組別：${state.session.team_name}\n\n`+
+    `醫療處置：檢核 ${m.sum}/${m.max}、Debriefing ${fx.medical.debrief}/5、整體 ${fx.medical.overall}/5\n`+
+    `團隊合作：檢核 ${t.sum}/${t.max}、Debriefing ${fx.teamwork.debrief}/5、整體 ${fx.teamwork.overall}/5\n\n確定送出？`;
+  if(!confirm(summary)) return;
+
+  if(DEMO){
+    alert("示範模式：介面流程完成 ✅\n（設定 GAS_URL 後即可實際儲存）");
+    clearDraft(); showView("viewHome", false); viewStack=[]; initHome();
+    return;
+  }
+  const payload = {
+    session:{
+      scenario_id: state.scenario.scenario_id,
+      scenario_name: state.scenario.name,
+      date: state.session.date,
+      team_name: state.session.team_name,
+      students: state.session.students,
+      rater: state.session.rater,
+      med_score:m.sum, med_max:m.max, med_debrief:fx.medical.debrief, med_overall:fx.medical.overall,
+      team_score:t.sum, team_max:t.max, team_debrief:fx.teamwork.debrief, team_overall:fx.teamwork.overall
+    },
+    scores: state.questions.map(q=>{
+      const a = state.answers[q.question_id];
+      return {question_id:q.question_id, form:q.form, category:q.category||"", title:q.title,
+              score:a.score, flags:a.flags, note:a.note};
+    })
+  };
+  try{
+    const btn = document.querySelector(".scorebar .submit");
+    btn.disabled = true; btn.textContent = "儲存中…";
+    await api("saveSession", payload);
+    btn.disabled = false; btn.textContent = "送出評分";
+    alert("✅ 評分已儲存");
+    clearDraft(); viewStack=[]; showView("viewHome", false); initHome();
+  }catch(e){
+    const btn = document.querySelector(".scorebar .submit");
+    btn.disabled = false; btn.textContent = "送出評分";
+    alert("儲存失敗："+e.message+"\n（草稿仍保留在此裝置，可稍後重試）");
+  }
+}
+
+/* ============================================================
+   草稿
+   ============================================================ */
+function saveDraft(){
+  try{
+    localStorage.setItem(DRAFT_KEY, JSON.stringify({
+      scenario:state.scenario, questions:state.questions, session:state.session,
+      answers:state.answers, fixed:state.fixed,
+      savedAt:new Date().toLocaleString("zh-TW",{hour12:false})
+    }));
+  }catch(e){}
+}
+function loadDraft(){
+  try{ const d = localStorage.getItem(DRAFT_KEY); return d?JSON.parse(d):null; }catch(e){ return null; }
+}
+function clearDraft(){ localStorage.removeItem(DRAFT_KEY); }
+function restoreDraft(){
+  const d = loadDraft(); if(!d) return;
+  state = {scenario:d.scenario, questions:d.questions, session:d.session, answers:d.answers, fixed:d.fixed};
+  renderScoring(); showView("viewScore");
+}
+function discardDraft(){
+  if(confirm("確定捨棄未完成的評分草稿？")){ clearDraft(); initHome(); }
+}
+
+/* ============================================================
+   紀錄列表與明細
+   ============================================================ */
+async function openRecords(){
+  showView("viewRecords");
+  const box = document.getElementById("recordList");
+  if(DEMO){ box.innerHTML = '<div class="loading">示範模式無儲存紀錄。<br>設定 GAS_URL 後即可查看歷次成績。</div>'; return; }
+  box.innerHTML = '<div class="loading">載入紀錄中…</div>';
+  try{
+    const list = await api("listSessions");
+    if(!list.length){ box.innerHTML = '<div class="loading">尚無評分紀錄</div>'; return; }
+    box.innerHTML = list.map(s=>`
+      <button class="rec-card" onclick="openDetail('${s.session_id}')">
+        <div class="rec-head"><span>${esc(s.team_name)}</span><span>${esc(String(s.date).slice(0,10))}</span></div>
+        <div class="rec-sub">${esc(s.scenario_name)}｜評分者：${esc(s.rater)}</div>
+        <div class="rec-scores">
+          <span>醫療 <b>${s.med_score}/${s.med_max}</b>＋D${s.med_debrief}＋整${s.med_overall}</span>
+          <span>團隊 <b>${s.team_score}/${s.team_max}</b>＋D${s.team_debrief}＋整${s.team_overall}</span>
+        </div>
+      </button>`).join("");
+  }catch(e){ box.innerHTML = `<div class="loading">載入失敗：${esc(e.message)}</div>`; }
+}
+
+async function openDetail(id){
+  showView("viewDetail");
+  const box = document.getElementById("detailContent");
+  box.innerHTML = '<div class="loading">載入明細中…</div>';
+  try{
+    const r = await api("getSession",{session_id:id});
+    const s = r.session;
+    const students = safeParse(s.students, []);
+    const table = (form, label)=>{
+      const rows = r.scores.filter(x=>x.form===form).map(x=>{
+        const flags = safeParse(x.flags, {});
+        const tags = Object.keys(flags).map(n=>
+          `<span class="${flags[n]==='good'?'tag-good':'tag-weak'}">${flags[n]==='good'?'👍':'⚠️'}${esc(n)}</span>`).join(" ");
+        return `<tr>
+          <td>${x.category?`<b>${esc(x.category)}</b><br>`:""}${esc(x.title)}</td>
+          <td class="sc ${x.score==0?"s0":"s2"}">${x.score}</td>
+          <td>${tags}${x.note?`<div style="font-size:.82rem;color:var(--ink-2)">${esc(x.note)}</div>`:""}</td>
+        </tr>`;
+      }).join("");
+      return `<div class="card"><h2>${label}</h2>
+        <table class="detail-table"><tr><th>題目</th><th>得分</th><th>標記／備註</th></tr>${rows}</table></div>`;
+    };
+    box.innerHTML = `
+      <div class="card">
+        <h2>${esc(s.team_name)}｜${esc(String(s.date).slice(0,10))}</h2>
+        <div class="rec-sub">${esc(s.scenario_name)}｜評分者：${esc(s.rater)}</div>
+        ${students.length?`<div class="rec-sub">學員：${students.map(esc).join("、")}</div>`:""}
+        <div class="summary-grid">
+          <div class="summary-box"><div class="v">${s.med_score}/${s.med_max}</div><div class="l">醫療處置檢核</div></div>
+          <div class="summary-box"><div class="v">${s.team_score}/${s.team_max}</div><div class="l">團隊合作檢核</div></div>
+          <div class="summary-box"><div class="v">${s.med_debrief}・${s.med_overall}</div><div class="l">醫療 Debriefing・整體</div></div>
+          <div class="summary-box"><div class="v">${s.team_debrief}・${s.team_overall}</div><div class="l">團隊 Debriefing・整體</div></div>
+        </div>
+      </div>
+      ${table("medical","醫療處置評分表")}
+      ${table("teamwork","團隊合作評分表")}`;
+  }catch(e){ box.innerHTML = `<div class="loading">載入失敗：${esc(e.message)}</div>`; }
+}
+
+/* ============================================================
+   工具
+   ============================================================ */
+function esc(s){ return String(s??"").replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function safeParse(s, fallback){ try{ return typeof s==="string"?JSON.parse(s):s||fallback; }catch(e){ return fallback; } }
+
+/* 隱藏底部總分列（非評分頁時） */
+new MutationObserver(()=>{
+  document.getElementById("scorebar").style.display =
+    document.getElementById("viewScore").classList.contains("hidden") ? "none" : "flex";
+}).observe(document.getElementById("viewScore"), {attributes:true});
+document.getElementById("scorebar").style.display = "none";
+
+initHome();
+</script>
+</body>
+</html>
